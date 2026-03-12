@@ -1,0 +1,51 @@
+services:
+  unbound:
+    image: mvance/unbound:latest
+    container_name: unbound
+    restart: unless-stopped
+    ports:
+      - "5335:5335/tcp"
+      - "5335:5335/udp"
+    volumes:
+      - ./unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 sh -lc 'drill @127.0.0.1 -p 5335 cloudflare.com >/dev/null 2>&1'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    network_mode: "host"
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Tokyo
+      WEBPASSWORD: "changeme"
+      PIHOLE_DNS_: "127.0.0.1#5335"
+      DNSMASQ_LISTENING: "all"
+    volumes:
+      - pihole_data:/etc/pihole
+      - dnsmasq_data:/etc/dnsmasq.d
+      - ./logs/pihole:/var/log/pihole
+    depends_on:
+      - unbound
+
+  squid:
+    image: sameersbn/squid:latest
+    container_name: squid
+    restart: unless-stopped
+    ports:
+      - "3128:3128"
+    volumes:
+      - ./squid/squid.conf:/etc/squid/squid.conf:ro
+      - ./squid/deny-url.regex:/etc/squid/deny-url.regex:ro
+      - ./squid/deny-domains.txt:/etc/squid/deny-domains.txt:ro
+      - ./logs:/var/log/squid
+      - ./block/doh.txt:/etc/squid/doh.txt:ro
+    environment:
+      - TZ=Asia/Tokyo
+
+volumes:
+  pihole_data:
+  dnsmasq_data:

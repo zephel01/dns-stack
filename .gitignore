@@ -1,0 +1,28 @@
+# Logs (runtime generated)
+logs/
+autogen_out/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Backup files
+*.bak
+*.bak.*
+
+# Local config (not for public repo)
+conf/site-bases.local.txt
+
+# Docker volumes
+pihole_data/
+dnsmasq_data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+*~

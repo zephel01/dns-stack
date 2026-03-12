@@ -1,0 +1,40 @@
+# DNS-over-HTTPS (DoH) endpoints to block via Squid
+# Squid の ssl_bump / acl で参照し、DoH バイパスを防止する
+#
+# Pi-hole を迂回する DoH リクエストをプロキシレベルでブロック
+
+# Google
+dns.google
+dns.google.com
+8.8.8.8
+8.8.4.4
+
+# Cloudflare
+cloudflare-dns.com
+one.one.one.one
+1.1.1.1
+1.0.0.1
+
+# Quad9
+dns.quad9.net
+dns9.quad9.net
+
+# Mozilla / NextDNS
+mozilla.cloudflare-dns.com
+dns.nextdns.io
+use-application-dns.net
+
+# Alibaba
+dns.alidns.com
+
+# CleanBrowsing
+doh.cleanbrowsing.org
+
+# AdGuard
+dns.adguard.com
+
+# OpenDNS
+doh.opendns.com
+
+# Comcast
+doh.xfinity.com

@@ -1,0 +1,7 @@
+google.com
+apple.com
+amazon.co.jp
+amazon.com
+cloudflare.com
+github.com
+note.com
