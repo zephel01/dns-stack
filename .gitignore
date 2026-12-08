@@ -13,6 +13,7 @@ __pycache__/
 
 # Local config (not for public repo)
 conf/site-bases.local.txt
+.env
 
 # Docker volumes
 pihole_data/

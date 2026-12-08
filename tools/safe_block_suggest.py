@@ -127,7 +127,7 @@ def score_host(host: str) -> tuple[float, list[str]]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--log", default="./logs/access-goaccess.log", help="Squid access log path")
+    ap.add_argument("--log", default="./logs/squid/access-goaccess.log", help="Squid access log path")
     ap.add_argument("--min-hits", type=int, default=10, help="minimum hits to consider")
     ap.add_argument("--top", type=int, default=200, help="top N candidates to output")
     ap.add_argument("--outdir", default="./autogen_out", help="output directory")

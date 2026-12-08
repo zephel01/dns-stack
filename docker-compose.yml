@@ -1,51 +1,79 @@
+# dns-stack: Unbound（再帰解決）+ Pi-hole v6（広告ブロック）+ Squid（HTTP(S) プロキシ）
+# ポートとパスワードは .env で決める（.env.example を写して編集）。
+#   DNS は LAN の IP の 53 番だけで受ける（ホストの systemd-resolved の 127.0.0.53 とぶつからない）。
+#   管理画面は 8053 番（80 番や、Abyss などの 8080-8099 を避ける）。Unbound はホストに出さない。
+
 services:
   unbound:
-    image: mvance/unbound:latest
+    image: klutchell/unbound:1.26.2
     container_name: unbound
     restart: unless-stopped
-    ports:
-      - "5335:5335/tcp"
-      - "5335:5335/udp"
     volumes:
-      - ./unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+      - ./unbound:/etc/unbound/custom.conf.d:ro
+    networks:
+      dns:
+        ipv4_address: ${UNBOUND_IP:-172.31.53.2}
     healthcheck:
-      test: ["CMD-SHELL", "timeout 2 sh -lc 'drill @127.0.0.1 -p 5335 cloudflare.com >/dev/null 2>&1'"]
+      test: ["CMD", "drill-hc"]
       interval: 30s
       timeout: 5s
       retries: 5
+      start_period: 10s
 
   pihole:
-    image: pihole/pihole:latest
+    image: pihole/pihole:2026.11.0
     container_name: pihole
-    network_mode: "host"
     restart: unless-stopped
+    ports:
+      - "${HOST_IP:?set HOST_IP in .env}:${DNS_PORT:-53}:53/tcp"
+      - "${HOST_IP:?set HOST_IP in .env}:${DNS_PORT:-53}:53/udp"
+      - "${HOST_IP:?set HOST_IP in .env}:${PIHOLE_WEB_PORT:-8053}:80/tcp"
     environment:
-      TZ: Asia/Tokyo
-      WEBPASSWORD: "changeme"
-      PIHOLE_DNS_: "127.0.0.1#5335"
-      DNSMASQ_LISTENING: "all"
+      TZ: ${TZ:-Asia/Tokyo}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?set PIHOLE_PASSWORD in .env}
+      FTLCONF_dns_upstreams: "${UNBOUND_IP:-172.31.53.2}#53"
+      # bridge ネットワークでは ALL が要る（LAN の端末の問い合わせは Docker の転送で届く）
+      FTLCONF_dns_listeningMode: ALL
+      # DNSSEC の検証は Unbound がする
+      FTLCONF_dns_dnssec: "false"
     volumes:
       - pihole_data:/etc/pihole
-      - dnsmasq_data:/etc/dnsmasq.d
       - ./logs/pihole:/var/log/pihole
+    networks:
+      dns:
+        ipv4_address: ${PIHOLE_IP:-172.31.53.3}
     depends_on:
-      - unbound
+      unbound:
+        condition: service_healthy
 
   squid:
-    image: sameersbn/squid:latest
+    image: ubuntu/squid:7.2-26.04_stable
     container_name: squid
     restart: unless-stopped
     ports:
-      - "3128:3128"
+      - "${HOST_IP:?set HOST_IP in .env}:${SQUID_PORT:-3128}:3128"
+    # Squid も Pi-hole を通して名前を引く（広告ドメインは Pi-hole でも止まる）
+    dns:
+      - ${PIHOLE_IP:-172.31.53.3}
     volumes:
       - ./squid/squid.conf:/etc/squid/squid.conf:ro
       - ./squid/deny-url.regex:/etc/squid/deny-url.regex:ro
       - ./squid/deny-domains.txt:/etc/squid/deny-domains.txt:ro
-      - ./logs:/var/log/squid
       - ./block/doh.txt:/etc/squid/doh.txt:ro
+      # イメージは uid 584792 (_daemon_) で動くので、このフォルダはその持ち主にしておく（README 参照）
+      - ./logs/squid:/var/log/squid
     environment:
-      - TZ=Asia/Tokyo
+      TZ: ${TZ:-Asia/Tokyo}
+    networks:
+      - dns
+    depends_on:
+      - pihole
+
+networks:
+  dns:
+    ipam:
+      config:
+        - subnet: ${DNS_SUBNET:-172.31.53.0/24}
 
 volumes:
   pihole_data:
-  dnsmasq_data:

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-LOG="${ROOT}/logs/access-goaccess.log"
+LOG="${ROOT}/logs/squid/access-goaccess.log"
 OUTDIR="${ROOT}/autogen_out"
 SQUID_DENY="${ROOT}/squid/deny-domains.txt"
 SQUID_URL_RE="${ROOT}/squid/deny-url.regex"
@@ -78,13 +78,14 @@ docker exec pihole pihole reloaddns >/dev/null 2>&1 || true
 # ---- Squid deny-domains update ----
 log "[squid] update deny-domains: ${SQUID_DENY}"
 
+cp -a "${SQUID_DENY}" "${SQUID_DENY}.bak"
 before_hash="$(sha256sum "${SQUID_DENY}" | awk '{print $1}')"
 
 if [[ -s "${OUTDIR}/squid_deny_domains.txt" ]]; then
   cat "${SQUID_DENY}" "${OUTDIR}/squid_deny_domains.txt" \
     | sed '/^\s*#/d;/^\s*$/d' \
     | sort -u > "${SQUID_DENY}.tmp"
-  mv "${SQUID_DENY}.tmp" "${SQUID_DENY}"
+  cat "${SQUID_DENY}.tmp" > "${SQUID_DENY}"; rm -f "${SQUID_DENY}.tmp"   # 書き換えは同じ inode に（Squid の bind mount が古いファイルを見続けないように）
 fi
 
 after_hash="$(sha256sum "${SQUID_DENY}" | awk '{print $1}')"
@@ -107,7 +108,7 @@ fi
 
 # ---- reconfigure ----
 log "[squid] reconfigure"
-if ! docker exec squid squid -k reconfigure >/dev/null 2>&1; then
+if ! docker exec squid squid-gnutls -k reconfigure >/dev/null 2>&1; then
   log "[squid] reconfigure failed -> restart"
   docker restart squid >/dev/null
 fi
@@ -117,7 +118,7 @@ log "[verify] pihole status"
 docker exec pihole pihole status || true
 
 log "[verify] squid parse"
-docker exec squid squid -k parse >/dev/null 2>&1 && log "squid.conf parse OK" || log "squid.conf parse NG"
+docker exec squid squid-gnutls -k parse >/dev/null 2>&1 && log "squid.conf parse OK" || log "squid.conf parse NG"
 
 log "[verify] dns test doubleclick.net"
 docker exec pihole sh -lc 'nslookup doubleclick.net 127.0.0.1 || true' || true

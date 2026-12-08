@@ -18,7 +18,7 @@ if [ -s "$SQUID_DENY_DOM" ]; then
     cat "$DENY_DOM_FILE" "$SQUID_DENY_DOM" \
       | grep -v '^\s*$' | sed 's/[[:space:]]\+$//' \
       | sort -u > "$DENY_DOM_FILE.tmp"
-    mv "$DENY_DOM_FILE.tmp" "$DENY_DOM_FILE"
+    cat "$DENY_DOM_FILE.tmp" > "$DENY_DOM_FILE"; rm -f "$DENY_DOM_FILE.tmp"   # 同じ inode のまま（bind mount）
   fi
 else
   echo "[squid] no deny-domains candidate"
@@ -38,7 +38,7 @@ if [ "$DRY_RUN" = "1" ]; then
 fi
 
 echo "[squid] reconfigure"
-if docker exec "$SQUID_CONTAINER" squid -k reconfigure >/dev/null 2>&1; then
+if docker exec "$SQUID_CONTAINER" squid-gnutls -k reconfigure >/dev/null 2>&1; then
   echo "[squid] reconfigure OK"
 else
   echo "[squid] reconfigure failed -> restart"
