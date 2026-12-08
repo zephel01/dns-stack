@@ -107,10 +107,12 @@ dns-stack/
 │   ├── allow-domains.txt     # 許可ドメイン
 │   └── quarantine_domains.txt # 隔離対象ドメイン
 ├── conf/
+│   ├── adlists.txt           # Pi-hole のブロックリスト
 │   ├── autoblock.env         # autoblock パラメータ
 │   └── site_allow.yml        # 安全リスト (YAML)
 ├── scripts/
 │   ├── autoblock.sh          # 自動ブロック（メイン）
+│   ├── add_adlists.sh        # ブロックリストを Pi-hole に登録
 │   ├── apply_pihole.sh       # Pi-hole regex 反映
 │   ├── apply_squid.sh        # Squid deny 反映
 │   └── verify.sh             # 動作確認

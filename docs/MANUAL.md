@@ -65,6 +65,26 @@ docker exec -it pihole pihole setpassword
 
 Squid の deny リストへの自動追加は [README の「自動ブロック」](../README.md#自動ブロック)。
 
+## 3.5 ブロックリスト（広告・不正サイト）
+
+`conf/adlists.txt` に書いたリストを、次のコマンドで Pi-hole に登録する（登録済みは飛ばし、最後に gravity を更新する）。
+
+```bash
+bash scripts/add_adlists.sh
+```
+
+| リスト | 中身 |
+|---|---|
+| StevenBlack Unified | 広告・マルウェア（Pi-hole の標準） |
+| HaGeZi Pro | 広告・トラッカー・ポップアップ。ブロックの強さとサイトの壊れにくさのバランスがよい |
+| HaGeZi Threat Intelligence Feeds (medium) | マルウェア・フィッシング・詐欺・クリプトジャックのドメイン |
+| Phishing Army | フィッシングのドメイン |
+
+- リストを足すときは `conf/adlists.txt` に 1 行足してスクリプトを流す。管理画面の Lists からでも足せる。
+- もっと強く止めたいときは HaGeZi Pro を `pro.plus.txt` に替える（そのぶん、見られなくなるサイトが出やすい）。
+- 見られなくなったサイトは、管理画面の Query Log で赤い行を探して許可する（`pihole allow <ドメイン>`）。
+- リストは週 1 回（日曜の早朝）に自動で取り直される。
+
 ## 4. 動いているかの確かめ方
 
 ```bash

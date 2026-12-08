@@ -1,0 +1,10 @@
+# Pi-hole に登録するブロックリスト（scripts/add_adlists.sh が読む）
+# 1 行に「URL  コメント」。# で始まる行は無視。外したいリストは管理画面の Lists で無効にする。
+
+# 広告・トラッカー
+https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts                  StevenBlack Unified（Pi-hole の標準）
+https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt          HaGeZi Pro（広告・トラッカー・ポップアップ。壊れにくさとのバランスがよい）
+
+# 不正サイト（マルウェア・フィッシング・詐欺・クリプトジャック）
+https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.medium.txt   HaGeZi Threat Intelligence Feeds (medium)
+https://phishing.army/download/phishing_army_blocklist.txt                         Phishing Army（フィッシング）
