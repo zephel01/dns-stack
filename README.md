@@ -51,6 +51,8 @@ dig @<HOST_IP> dnssec-failed.org    # SERVFAIL（DNSSEC の検証が効いてい
 curl -x http://<HOST_IP>:3128 https://example.com -o /dev/null -w '%{http_code}\n'   # 200
 ```
 
+使い方（端末の設定、管理画面、許可・ブロック、更新）は [docs/MANUAL.md](docs/MANUAL.md)。
+
 ### 以前の構成（mvance/unbound・Pi-hole v5・sameersbn/squid）からの移行
 
 - Pi-hole v6 では `WEBPASSWORD` / `PIHOLE_DNS_` / `DNSMASQ_LISTENING` は使えない。`.env` の `PIHOLE_PASSWORD` と compose の `FTLCONF_*` に置き換えた。
@@ -90,6 +92,8 @@ bash scripts/autoblock.sh
 ```
 dns-stack/
 ├── docker-compose.yml
+├── docs/
+│   └── MANUAL.md             # 使い方
 ├── .env.example              # ポート・パスワード・IP（.env に写して使う）
 ├── unbound/
 │   └── dns-stack.conf        # Unbound の追加設定
