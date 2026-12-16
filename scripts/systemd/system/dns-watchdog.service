@@ -1,0 +1,12 @@
+[Unit]
+Description=dns-stack watchdog: bring Unbound and Pi-hole back when they stop or stop resolving
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=@USER@
+Group=docker
+ExecStart=@DIR@/scripts/watchdog.sh
+TimeoutStartSec=300

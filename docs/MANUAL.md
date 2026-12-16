@@ -113,7 +113,8 @@ curl -x http://<HOST_IP>:3128 https://example.com -o /dev/null -w '%{http_code}\
 ## 7. 起動・停止・更新
 
 ```bash
-docker compose up -d        # 起動（マシンを再起動しても自動で立ち上がる）
+docker compose up -d        # 起動。Unbound と Pi-hole はマシンを再起動しても自動で立ち上がる
+docker compose up -d squid  # Squid は自動では立ち上がらない（restart: "no"）。使うときにこれで起動する
 docker compose down         # 停止。Pi-hole の設定は pihole_data ボリュームに残る
 docker compose logs -f pihole
 
@@ -122,6 +123,20 @@ docker compose pull && docker compose up -d
 ```
 
 タグは版の番号で固定しているので、勝手に新しい版には変わらない。
+
+### 見張り役（watchdog）
+
+`scripts/watchdog.sh` が 1 分ごとに Unbound と Pi-hole を見て、止まっている・不調（unhealthy）・LAN の IP で名前が引けない、のどれかなら再起動する（Unbound → Pi-hole の順。Unbound が不調のあいだは Pi-hole に触らない）。Squid には触らない。
+
+```bash
+./scripts/install_watchdog.sh            # OS の systemd タイマーとして入れる（sudo を使う。動かすのは実行したユーザー、docker グループが要る）
+./scripts/install_watchdog.sh --remove   # 外す
+systemctl list-timers dns-watchdog.timer # 次に動く時刻
+journalctl -u dns-watchdog               # 動いた記録
+cat logs/watchdog.log                    # 直したときだけ書く
+```
+
+このマシン自身の DNS は Pi-hole に向けない（dns-stack が止まったときに、マシンから直せなくなるため）。
 
 ## 8. 困ったとき
 
@@ -132,3 +147,5 @@ docker compose pull && docker compose up -d
 | 特定のサイトが表示されない | 管理画面の Query Log で赤い行を探し、許可する（`pihole allow`） |
 | squid がすぐ止まる | `logs/squid` の持ち主が uid 584792 か（`sudo install -d -o 584792 -g 584792 logs/squid`）。`docker logs squid` |
 | 名前が引けない | `docker compose ps` で unbound が healthy か。`docker logs unbound` |
+| 再起動のあと unbound が "Address already in use" で起動しない | 別のコンテナが Unbound の IP（172.31.53.2）を取っている。Squid の IP 固定（`SQUID_IP`）より前の構成で起きた。見張り役がその相手を止めて Unbound を起動する |
+| squid が終了コード 1 で起動をくり返す | 前回の PID ファイルが残っている：`docker exec squid rm -f /run/squid.pid` |
